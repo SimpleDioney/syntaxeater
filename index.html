@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>SYNTAX EATER - WORLD</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- UI LAYER -->
+    <div id="ui-layer">
+
+        <!-- HUD (Always visible during gameplay) -->
+        <div id="hud" class="hidden">
+            <div class="hud-top-left">
+                <div class="stat-row level-container">
+                    <span class="stat-label" data-i18n="hud.level">LVL</span>
+                    <span id="hud-level" class="stat-value">1</span>
+                </div>
+                <div class="xp-bar-container">
+                    <div id="hud-xp-fill" class="xp-bar-fill"></div>
+                </div>
+                <div id="hud-dash" class="dash-status" data-i18n="hud.dashReady">DASH READY</div>
+            </div>
+
+            <div class="hud-top-center">
+                <div id="hud-boss-timer" class="hidden">BOSS IN <span id="boss-countdown">00</span>s</div>
+            </div>
+
+            <div class="hud-top-right">
+                <div class="stat-row score-container">
+                    <span class="stat-label" data-i18n="hud.score">SCORE</span>
+                    <span id="hud-score" class="stat-value">0</span>
+                </div>
+            </div>
+
+            <!-- Mini Map Container (Bottom Right) -->
+            <div id="minimap-container">
+                <canvas id="minimap-canvas" width="150" height="150"></canvas>
+            </div>
+
+            <!-- Skills Bar (Bottom Center) -->
+            <div id="hud-skills" class="skills-bar"></div>
+
+            <!-- Mobile Controls -->
+            <div id="mobile-controls" class="mobile-only">
+                <!-- Joystick (Left Side) -->
+                <div id="joystick-container">
+                    <div id="joystick-base">
+                        <div id="joystick-stick"></div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons (Right Side) -->
+                <div id="action-buttons">
+                    <button id="btn-dash" class="action-btn dash-btn">
+                        <div class="btn-icon" data-icon="dash"></div>
+                        <div class="btn-cooldown-overlay"></div>
+                    </button>
+                    <div class="skill-buttons">
+                        <button id="btn-q" class="action-btn skill-btn locked" data-key="q">
+                            <div class="btn-icon" data-icon="bruteforce"></div>
+                            <div class="btn-cooldown-overlay"></div>
+                            <div class="btn-charge-bar">
+                                <div class="btn-charge-fill"></div>
+                            </div>
+                        </button>
+                        <button id="btn-e" class="action-btn skill-btn locked" data-key="e">
+                            <div class="btn-icon" data-icon="root"></div>
+                            <div class="btn-cooldown-overlay"></div>
+                        </button>
+                        <button id="btn-r" class="action-btn skill-btn" data-key="r">
+                            <div class="btn-icon" data-icon="speed"></div>
+                            <div class="btn-cooldown-overlay"></div>
+                            <div class="btn-charge-bar">
+                                <div class="btn-charge-fill"></div>
+                            </div>
+                        </button>
+                        <button id="btn-t" class="action-btn skill-btn locked" data-key="t">
+                            <div class="btn-icon" data-icon="bluescreen"></div>
+                            <div class="btn-cooldown-overlay"></div>
+                            <div class="btn-charge-bar">
+                                <div class="btn-charge-fill"></div>
+                            </div>
+                        </button>
+                        <button id="btn-y" class="action-btn skill-btn locked" data-key="y">
+                            <div class="btn-icon" data-icon="kernelpanic"></div>
+                            <div class="btn-cooldown-overlay"></div>
+                            <div class="btn-charge-bar">
+                                <div class="btn-charge-fill"></div>
+                            </div>
+                        </button>
+                        <button id="btn-u" class="action-btn skill-btn locked" data-key="u">
+                            <div class="btn-icon" data-icon="quantum"></div>
+                            <div class="btn-cooldown-overlay"></div>
+                            <div class="btn-charge-bar">
+                                <div class="btn-charge-fill"></div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Combo Display (Floating) -->
+            <div id="hud-combo" class="combo-container hidden">
+                <span id="combo-count">0</span>x
+            </div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="screen full-overlay">
+            <div class="content-box">
+                <h1 data-i18n="menu.title">SYNTAX EATER</h1>
+                <p class="subtitle" data-i18n="menu.subtitle">SYSTEM BREACH DETECTED</p>
+
+                <!-- Language Selector -->
+                <div class="language-selector">
+                    <button class="lang-btn active" data-lang="pt-br">PT-BR</button>
+                    <button class="lang-btn" data-lang="en-us">EN-US</button>
+                </div>
+
+                <div class="controls-info">
+                    <div class="control-item"><span class="key">WASD</span> <span data-i18n="controls.move">MOVE</span>
+                    </div>
+                    <div class="control-item"><span class="key">SPACE</span> <span data-i18n="controls.dash">DASH</span>
+                    </div>
+                    <div class="control-item"><span class="key">Q</span> <span data-i18n="controls.bruteforce">BRUTE
+                            FORCE</span></div>
+                    <div class="control-item"><span class="key">E</span> <span data-i18n="controls.root">ROOT
+                            ACCESS</span></div>
+                    <div class="control-item"><span class="key">R</span> <span
+                            data-i18n="controls.overclock">OVERCLOCK</span></div>
+                    <div class="control-item"><span class="key">T</span> <span data-i18n="controls.bluescreen">BLUE
+                            SCREEN</span></div>
+                    <div class="control-item"><span class="key">Y</span> <span data-i18n="controls.kernelpanic">KERNEL
+                            PANIC</span></div>
+                    <div class="control-item"><span class="key">U</span> <span
+                            data-i18n="controls.quantum">QUANTUM</span></div>
+                </div>
+                <div class="menu-buttons">
+                    <button id="start-btn" class="cyber-btn" data-i18n="menu.start">INITIALIZE</button>
+                    <button id="codex-btn" class="cyber-btn secondary-btn" data-i18n="menu.database">DATABASE</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="game-over-screen" class="screen full-overlay hidden">
+            <div class="content-box danger-border">
+                <h1 class="danger-title" data-i18n="gameover.title">SYSTEM FAILURE</h1>
+                <p data-i18n="gameover.subtitle">CONNECTION TERMINATED</p>
+                <div class="final-stats">
+                    <div class="stat-box">
+                        <span class="label" data-i18n="gameover.levelReached">LEVEL REACHED</span>
+                        <span id="final-level" class="value">0</span>
+                    </div>
+                </div>
+                <button id="restart-btn" class="cyber-btn danger-btn" data-i18n="gameover.restart">REBOOT
+                    SYSTEM</button>
+            </div>
+        </div>
+
+        <!-- Upgrade Screen -->
+        <div id="upgrade-screen" class="screen modal-overlay hidden">
+            <div class="content-box wide-box">
+                <h1 class="upgrade-title" data-i18n="upgrade.title">SYSTEM UPGRADE</h1>
+                <p class="subtitle" data-i18n="upgrade.subtitle">SELECT AUGMENTATION</p>
+                <div id="cards-container" class="cards-grid"></div>
+            </div>
+        </div>
+
+        <!-- Codex Screen -->
+        <div id="codex-screen" class="screen modal-overlay hidden">
+            <div class="content-box wide-box codex-box">
+                <h1 data-i18n="codex.title">DATABASE</h1>
+
+                <div class="codex-tabs">
+                    <button class="tab-btn active" data-tab="enemies" data-i18n="codex.threats">THREATS</button>
+                    <button class="tab-btn" data-tab="upgrades" data-i18n="codex.modules">MODULES</button>
+                </div>
+
+                <div class="codex-content active" id="tab-enemies">
+                    <div class="codex-grid">
+                        <!-- Enemy Items -->
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #ff00ff"></div>
+                            <h3 data-i18n="enemy.boss">BOSS</h3>
+                            <p data-i18n="enemy.boss.desc">High threat level. Emits spiral attacks.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #22b8cf"></div>
+                            <h3 data-i18n="enemy.tank">TANK</h3>
+                            <p data-i18n="enemy.tank.desc">High durability. Slow movement. Hexagonal Hull.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #ffd43b"></div>
+                            <h3 data-i18n="enemy.speeder">SPEEDER</h3>
+                            <p data-i18n="enemy.speeder.desc">Fast and agile. Low durability. Triangular Frame.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #e03131"></div>
+                            <h3 data-i18n="enemy.shooter">SHOOTER</h3>
+                            <p data-i18n="enemy.shooter.desc">Ranged attacker. Maintains distance.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #f97316"></div>
+                            <h3 data-i18n="enemy.kamikaze">KAMIKAZE</h3>
+                            <p data-i18n="enemy.kamikaze.desc">Explosive proximity unit. Pulsing signature.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #69db7c"></div>
+                            <h3 data-i18n="enemy.buffer">BUFFER</h3>
+                            <p data-i18n="enemy.buffer.desc">Support unit. Does not attack. Links to allies.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="codex-content" id="tab-upgrades">
+                    <div class="codex-grid">
+                        <!-- Upgrades (Hardcoded for clarity) -->
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #4dadf7" data-icon="growth"></div>
+                            <h3 data-i18n="upgrade.growth.name">CORE GROWTH</h3>
+                            <p data-i18n="upgrade.growth.desc">Adds an energy orb to your defensive ring.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #ffd43b" data-icon="speed"></div>
+                            <h3 data-i18n="upgrade.speed.name">TURBO DRIVE</h3>
+                            <p data-i18n="upgrade.speed.desc">Increases rotation speed and movement velocity.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #b197fc" data-icon="radius"></div>
+                            <h3 data-i18n="upgrade.radius.name">CRITICAL MASS</h3>
+                            <p data-i18n="upgrade.radius.desc">Increases the size of your energy orbs.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #ff8787" data-icon="health"></div>
+                            <h3 data-i18n="upgrade.health.name">SYSTEM REPAIR</h3>
+                            <p data-i18n="upgrade.health.desc">Restores integrity and increases maximum capacity.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #69db7c" data-icon="magnet"></div>
+                            <h3 data-i18n="upgrade.magnet.name">DATA MAGNET</h3>
+                            <p data-i18n="upgrade.magnet.desc">Increases pickup range for data orbs.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #22b8cf" data-icon="ice"></div>
+                            <h3 data-i18n="upgrade.ice.name">CRYO ROUNDS</h3>
+                            <p data-i18n="upgrade.ice.desc">Projectiles slow down enemies on impact.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #e03131" data-icon="gun"></div>
+                            <h3 data-i18n="upgrade.gun.name">TECH BARRAGE</h3>
+                            <p data-i18n="upgrade.gun.desc">Deploys autonomous auto-firing turrets.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #51cf66" data-icon="drone"></div>
+                            <h3 data-i18n="upgrade.drone.name">DRONE SWARM</h3>
+                            <p data-i18n="upgrade.drone.desc">Deploys a swarm of autonomous attack drones.</p>
+                        </div>
+
+                        <!-- NOVOS MÓDULOS PASSIVOS -->
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #10b981" data-icon="autosave"></div>
+                            <h3 data-i18n="upgrade.autosave.name">AUTO-SAVE SCRIPT</h3>
+                            <p data-i18n="upgrade.autosave.desc">Increases passive HP regeneration by 67%.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #60a5fa" data-icon="scriptopt"></div>
+                            <h3 data-i18n="upgrade.scriptopt.name">SCRIPT OPTIMIZATION</h3>
+                            <p data-i18n="upgrade.scriptopt.desc">Increases movement speed and acceleration by 20%.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #fb923c" data-icon="datacomp"></div>
+                            <h3 data-i18n="upgrade.datacomp.name">DATA COMPRESSION</h3>
+                            <p data-i18n="upgrade.datacomp.desc">XP gain increased by 50% (stackable).</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #d946ef" data-icon="cachemem"></div>
+                            <h3 data-i18n="upgrade.cachemem.name">CACHE MEMORY</h3>
+                            <p data-i18n="upgrade.cachemem.desc">Restores 10 HP when collecting XP orbs.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #eab308" data-icon="encrypt"></div>
+                            <h3 data-i18n="upgrade.encrypt.name">ENCRYPTION SHIELD</h3>
+                            <p data-i18n="upgrade.encrypt.desc">Reduces incoming damage by 25% (stackable up to 75%).
+                            </p>
+                        </div>
+
+                        <!-- MÓDULOS COM EFEITOS -->
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #3b82f6"></div>
+                            <h3 data-i18n="upgrade.firewall.name">FIREWALL MODULE</h3>
+                            <p data-i18n="upgrade.firewall.desc">Blocks 1 projectile every 5 seconds with hexagonal
+                                shield.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #ffffff"></div>
+                            <h3 data-i18n="upgrade.debug.name">DEBUG MODE</h3>
+                            <p data-i18n="upgrade.debug.desc">Displays HP bars above all enemies for tactical advantage.
+                            </p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #22c55e"></div>
+                            <h3 data-i18n="upgrade.backup.name">BACKUP SYSTEM</h3>
+                            <p data-i18n="upgrade.backup.desc">Revives once with 50% HP when health reaches zero.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #f0abfc"></div>
+                            <h3 data-i18n="upgrade.multithread.name">MULTI-THREADING</h3>
+                            <p data-i18n="upgrade.multithread.desc">Orbitals rotate in both directions simultaneously.
+                            </p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #64748b"></div>
+                            <h3 data-i18n="upgrade.proxy.name">PROXY SERVER</h3>
+                            <p data-i18n="upgrade.proxy.desc">Creates a clone that absorbs 50% damage for 10 seconds
+                                (60s cooldown). </p>
+                        </div>
+
+                        <!-- MÓDULOS DE COMBATE -->
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #8b5cf6"></div>
+                            <h3 data-i18n="upgrade.virus.name">VIRUS SPREAD</h3>
+                            <p data-i18n="upgrade.virus.desc">On enemy kill, applies damage-over-time to nearby enemies.
+                            </p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #f97316"></div>
+                            <h3 data-i18n="upgrade.forkbomb.name">FORK BOMB</h3>
+                            <p data-i18n="upgrade.forkbomb.desc">Every 10 kills spawns temporary orbital for 10 seconds.
+                            </p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #dc2626"></div>
+                            <h3 data-i18n="upgrade.bruteforce.name">BRUTE FORCE</h3>
+                            <p data-i18n="upgrade.bruteforce.desc">Shockwave attack (Press Q) damages enemies in 300px
+                                radius. 30s cooldown.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #a855f7"></div>
+                            <h3 data-i18n="upgrade.timewarp.name">TIME WARP</h3>
+                            <p data-i18n="upgrade.timewarp.desc">Using Dash slows nearby enemies to 30% speed for 2
+                                seconds.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #fbbf24"></div>
+                            <h3 data-i18n="upgrade.sqlinject.name">SQL INJECTION</h3>
+                            <p data-i18n="upgrade.sqlinject.desc">15% chance to deal 3x critical damage (stackable up to
+                                50%).</p>
+                        </div>
+
+                        <!-- MÓDULOS DE CONTROLE -->
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #0891b2" data-icon="backdoor"></div>
+                            <h3 data-i18n="upgrade.backdoor.name">BACKDOOR PROTOCOL</h3>
+                            <p data-i18n="upgrade.backdoor.desc">15% chance to convert killed enemy into temporary ally
+                                (10s).</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #991b1b" data-icon="root"></div>
+                            <h3 data-i18n="upgrade.root.name">ROOT ACCESS</h3>
+                            <p data-i18n="upgrade.root.desc">Take control of nearest enemy (Press E). 10s duration, 90s
+                                cooldown.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #00ff00" data-icon="packet"></div>
+                            <h3 data-i18n="upgrade.packet.name">PACKET SNIFFER</h3>
+                            <p data-i18n="upgrade.packet.desc">Reveals enemy spawn positions on minimap for 5 seconds
+                                (45s cooldown).</p>
+                        </div>
+
+                        <!-- ULTIMATES -->
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #2563eb" data-icon="bluescreen"></div>
+                            <h3 data-i18n="upgrade.bluescreen.name">BLUE SCREEN</h3>
+                            <p data-i18n="upgrade.bluescreen.desc">Freezes all enemies for 3 seconds (Press T). Charges
+                                with 50 kills.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #ef4444" data-icon="kernelpanic"></div>
+                            <h3 data-i18n="upgrade.kernelpanic.name">KERNEL PANIC</h3>
+                            <p data-i18n="upgrade.kernelpanic.desc">Deals massive damage to all enemies on screen (Press
+                                Y). 50 kills to charge.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #ec4899" data-icon="quantum"></div>
+                            <h3 data-i18n="upgrade.quantum.name">QUANTUM ENTANGLEMENT</h3>
+                            <p data-i18n="upgrade.quantum.desc">Damage to one enemy is shared with others for 5 seconds
+                                (Press U). 75 kills.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #000000" data-icon="zeroday"></div>
+                            <h3 data-i18n="upgrade.zeroday.name">ZERO-DAY EXPLOIT</h3>
+                            <p data-i18n="upgrade.zeroday.desc">After killing a Boss, gain +50% damage bonus for 15
+                                seconds.</p>
+                        </div>
+                        <div class="codex-card">
+                            <div class="icon-box" style="color: #0891b2" data-icon="portscan"></div>
+                            <h3 data-i18n="upgrade.portscan.name">PORT SCANNER</h3>
+                            <p data-i18n="upgrade.portscan.desc">Warns player of incoming enemy spawns with audio/visual
+                                alerts.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="close-codex-btn" class="cyber-btn" style="margin-top: 30px"
+                    data-i18n="codex.close">CLOSE</button>
+            </div>
+
+            <!-- Scripts (Order Imports) -->
+            <!-- Core Systems -->
+            <script src="js/core/input.js"></script>
+            <script src="js/core/camera.js"></script>
+            <script src="js/core/SoundManager.js"></script>
+            <script src="js/core/background.js"></script>
+            
+            <!-- Entities -->
+            <script src="js/entities/projectile.js"></script>
+            <script src="js/entities/player.js"></script>
+            <script src="js/entities/enemy.js"></script>
+            <script src="js/entities/loot.js?v=2"></script>
+            
+            <!-- Game Systems -->
+            <script src="js/systems/particles.js"></script>
+            <script src="js/systems/floatingtext.js"></script>
+            <script src="js/systems/combo.js"></script>
+            <script src="js/systems/spawner.js"></script>
+            <script src="js/systems/GarbageCollector.js"></script>
+            <script src="js/systems/collision.js"></script>
+            <script src="js/systems/upgrade.js?v=2"></script>
+            
+            <!-- UI -->
+            <script src="js/ui/translations.js"></script>
+            <script src="js/ui/icons.js"></script>
+            
+            <!-- Main Game Loop -->
+            <script src="js/main.js"></script>
+</body>
+
+</html>
